@@ -103,11 +103,15 @@ def connect(sdk=None) -> dict:
 
     async def _connect():
         api = sdk(token)
-        account_id = os.getenv("METAAPI_ACCOUNT_ID", "")
+        account_id = os.getenv("METAAPI_ACCOUNT_ID", "").strip()
+        account = None
         if account_id:
-            account = await api.metatrader_account_api.get_account(account_id)
-        else:
-            login = os.getenv("MT5_LOGIN", "")
+            try:
+                account = await api.metatrader_account_api.get_account(account_id)
+            except Exception as e:  # wrong ID: fall back to finding the account by its MT5 login
+                log.warning("METAAPI_ACCOUNT_ID topilmadi (%s), MT5_LOGIN bo'yicha qidiraman", type(e).__name__)
+        if account is None:
+            login = os.getenv("MT5_LOGIN", "").strip()
             accounts = await api.metatrader_account_api.get_accounts_with_infinite_scroll_pagination()
             account = next((a for a in accounts if str(a.login) == login), None) if login else (accounts[0] if len(accounts) == 1 else None)
             if account is None:

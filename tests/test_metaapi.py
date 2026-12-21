@@ -78,3 +78,16 @@ def test_once_command(fake, tmp_path, monkeypatch, capsys):
     run_once(s, report_hour=-1)
     assert (tmp_path / "state-metaapi.json").exists()
     assert "equity=10000" in capsys.readouterr().out
+
+
+def test_wrong_account_id_falls_back_to_login(monkeypatch):
+    f = importlib.reload(fake_metaapi)
+
+    async def missing(self, account_id):
+        raise RuntimeError("not found")
+
+    monkeypatch.setattr(f.AccountApi, "get_account", missing)
+    monkeypatch.setenv("METAAPI_TOKEN", "tok")
+    monkeypatch.setenv("METAAPI_ACCOUNT_ID", "wrong")
+    monkeypatch.setenv("MT5_LOGIN", "53352756")
+    assert metaapi.connect(f.MetaApi)["login"] == 53352756
