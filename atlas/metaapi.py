@@ -124,11 +124,14 @@ def connect(sdk=None) -> dict:
                 account = accounts[0]
             if account is None:
                 raise MetaApiError(f"MetaApi'da {login or ''} hisobi topilmadi. Uni app.metaapi.cloud da qo'shing.")
-        if account.state == "DRAFT":
-            raise MetaApiError("MetaApi hisobi hali sozlanmagan (DRAFT): unga MT5 login, parol va server kiritilmagan. "
-                               "app.metaapi.cloud -> MT Accounts da hisobni sozlang.")
         if account.state not in ("DEPLOYING", "DEPLOYED"):
-            await account.deploy()
+            try:
+                await account.deploy()
+            except Exception as e:
+                if account.state == "DRAFT":
+                    raise MetaApiError("MetaApi hisobi hali sozlanmagan (DRAFT): MT5 paroli kiritilmagan yoki "
+                                       "saqlanmagan. app.metaapi.cloud -> MT Accounts da hisobni sozlang.") from None
+                raise MetaApiError(f"MetaApi hisobini ishga tushirib bo'lmadi: {type(e).__name__}") from None
         await account.wait_connected()
         rpc = account.get_rpc_connection()
         await rpc.connect()
