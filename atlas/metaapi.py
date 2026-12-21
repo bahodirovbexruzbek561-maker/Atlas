@@ -85,9 +85,12 @@ def conn() -> Connection:
 def connect(sdk=None) -> dict:
     """Find the account, deploy it if needed, wait for sync, and verify it is a demo account."""
     global _conn
-    token = os.getenv("METAAPI_TOKEN", "")
+    token = os.getenv("METAAPI_TOKEN", "").strip()
     if not token:
         raise MetaApiError("METAAPI_TOKEN berilmagan")
+    if any(ch.isspace() for ch in token) or token.startswith(("sk-ant", "curl")):
+        raise MetaApiError("METAAPI_TOKEN noto'g'ri: unda MetaApi tokeni emas, boshqa matn turibdi. "
+                           "MetaApi'dagi 'Account access token' ni qayta nusxalab qo'ying.")
     if sdk is None:
         try:
             from metaapi_cloud_sdk import MetaApi as sdk  # type: ignore
