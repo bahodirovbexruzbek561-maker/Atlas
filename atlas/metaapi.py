@@ -117,13 +117,16 @@ def connect(sdk=None) -> dict:
                 return (getattr(a, "_data", None) or {}).get(k)
 
             for a in accounts:
-                log.info("MetaApi hisobi: id=%s name=%s login=%s server=%s state=%s", a.id, field(a, "name"),
-                         field(a, "login"), field(a, "server"), field(a, "state"))
+                log.info("MetaApi hisobi: server=%s state=%s login bor=%s", field(a, "server"), field(a, "state"),
+                         bool(field(a, "login")))
             account = next((a for a in accounts if login and str(field(a, "login")) == login), None)
             if account is None and len(accounts) == 1:
                 account = accounts[0]
             if account is None:
                 raise MetaApiError(f"MetaApi'da {login or ''} hisobi topilmadi. Uni app.metaapi.cloud da qo'shing.")
+        if account.state == "DRAFT":
+            raise MetaApiError("MetaApi hisobi hali sozlanmagan (DRAFT): unga MT5 login, parol va server kiritilmagan. "
+                               "app.metaapi.cloud -> MT Accounts da hisobni sozlang.")
         if account.state not in ("DEPLOYING", "DEPLOYED"):
             await account.deploy()
         await account.wait_connected()
