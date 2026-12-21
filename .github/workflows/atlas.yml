@@ -1,0 +1,46 @@
+# Runs Atlas once an hour in GitHub's cloud: analyse, let Claude review, trade the MT5 demo
+# account through MetaApi, send Telegram updates, and save the state back to the repo.
+name: Atlas hourly
+
+on:
+  schedule:
+    - cron: "3 * * * *"   # 3 minutes past every hour (UTC), right after the 1h candle closes
+  workflow_dispatch: {}   # "Run workflow" button for a manual run
+
+concurrency:
+  group: atlas
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ATLAS_BROKER: metaapi
+      ATLAS_MODE: ${{ vars.ATLAS_MODE || 'auto' }}
+      ATLAS_SYMBOLS: ${{ vars.ATLAS_SYMBOLS || 'EURUSD,GBPUSD,USDJPY,XAUUSD,BTCUSDT,ETHUSDT' }}
+      METAAPI_TOKEN: ${{ secrets.METAAPI_TOKEN }}
+      METAAPI_ACCOUNT_ID: ${{ secrets.METAAPI_ACCOUNT_ID }}
+      MT5_LOGIN: ${{ secrets.MT5_LOGIN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Atlas once
+        run: python -m atlas once
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "atlas-bot"
+          git config user.email "atlas-bot@users.noreply.github.com"
+          git add -f data/state-metaapi.json || exit 0
+          git diff --cached --quiet || (git commit -m "Atlas state $(date -u +%Y-%m-%dT%H:%MZ)" && git push)

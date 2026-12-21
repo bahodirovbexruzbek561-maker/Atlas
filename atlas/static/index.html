@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas · demo treyding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1116;--panel:#161b22;--line:#262d37;--ink:#e6e8eb;--mute:#8b949e;--up:#26a69a;--down:#ef5350;--acc:#ffe600;--warn:#f0a020}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+.num,td,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
+.badge{background:var(--acc);color:#111;font-weight:700;font-size:12px;padding:2px 8px;border-radius:4px}
+.spacer{flex:1}
+button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.ok{background:var(--up);border-color:var(--up);color:#fff}
+button.bad{background:var(--down);border-color:var(--down);color:#fff;font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg button.on{background:var(--ink);color:var(--bg)}
+main{max-width:1400px;margin:0 auto;padding:16px 20px 40px;display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.kpi{background:var(--panel);padding:12px 16px}.kpi b{display:block;font-size:24px;font-family:"JetBrains Mono",monospace;font-weight:600}
+.kpi span{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+h2{font-size:16px;margin:0 0 10px;font-weight:700}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}
+.tabs button{min-height:36px;flex:none}.tabs button.on{border-color:var(--acc);color:var(--acc)}
+#chart{height:420px}
+.up{color:var(--up)}.down{color:var(--down)}.mute{color:var(--mute)}.warn{color:var(--warn)}
+ul{margin:6px 0;padding-left:18px}li{margin:2px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--mute);font-weight:500;text-align:left}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.scroll{overflow-x:auto}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px}
+.card .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--line)}
+.halt{background:var(--down);color:#fff;padding:10px 16px;border-radius:8px;font-weight:700}
+.ev{font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}.ev time{color:var(--mute);margin-right:8px}
+#bt canvas{width:100%;height:120px;display:block}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Atlas</h1><span class="badge">DEMO HISOB</span>
+  <span id="status" class="mute"></span>
+  <span class="spacer"></span>
+  <div class="seg" role="group" aria-label="Rejim">
+    <button id="m-approve" data-mode="approve">AI taklif · men tasdiqlayman</button>
+    <button id="m-auto" data-mode="auto">To'liq avtomatik</button>
+  </div>
+  <button id="scan">Hozir tahlil qilish</button>
+  <button id="kill" class="bad">STOP</button>
+</header>
+<main>
+  <div id="haltbox"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid">
+    <section>
+      <div class="tabs" id="tabs"></div>
+      <div id="chart"></div>
+      <p class="mute" style="font-size:13px;margin:8px 0 0">1 soatlik grafik. Chiziqlar: kirish (oq), stop-loss (qizil), maqsad (yashil).</p>
+    </section>
+    <section id="analysis"><h2>AI tahlil</h2><p class="mute">Yuklanmoqda…</p></section>
+  </div>
+  <section><h2>Tasdiqlash kutayotgan takliflar</h2><div id="proposals"></div></section>
+  <section><h2>Ochiq pozitsiyalar</h2><div class="scroll" id="positions"></div></section>
+  <div class="grid">
+    <section><h2>Savdolar tarixi</h2><div class="scroll" id="trades"></div></section>
+    <section><h2>Jurnal</h2><div id="events" style="max-height:420px;overflow:auto"></div></section>
+  </div>
+  <section id="bt"><h2>Backtest (strategiyani o'tmishda sinash)</h2>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button id="btrun">Tanlangan instrumentda ishga tushirish</button>
+      <button id="reset">Demo hisobni qayta boshlash</button>
+      <span class="mute" style="font-size:13px">AI ishtirokisiz, faqat qoidalar va xavf nazorati. O'tgan natija kelajakni kafolatlamaydi.</span>
+    </div>
+    <div id="btout"></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = v => (v == null ? '—' : (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', {maximumFractionDigits: 2}));
+const px = v => v == null ? '—' : Number(v).toPrecision(6).replace(/\.?0+$/, '');
+const pct = v => v == null ? '—' : (v * 100).toFixed(1) + '%';
+const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
+let S = null, sel = null, chart = null, series = null, lines = [];
+
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; setTimeout(() => el.style.display = 'none', 3500); }
+async function api(path, opts = {}) {
+  const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, ...opts});
+  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail } catch {} toast(m); throw new Error(m); }
+  return r.json();
+}
+
+function renderHeader() {
+  for (const b of document.querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.mode === S.mode);
+  const ai = S.ai.enabled ? (S.ai.last_error ? `AI: ${S.ai.last_error}` : `AI: ${S.ai.model}`) : 'AI o\'chirilgan';
+  const bk = S.broker && S.broker.kind === 'mt5' ? `MT5 demo ${S.broker.server} #${S.broker.login} · ` : 'Ichki demo hisob · ';
+  $('status').textContent = bk + `Oxirgi tahlil: ${S.last_scan ? S.last_scan.slice(11, 16) + ' UTC' : '—'} · ${ai}` + (S.data_source !== 'live' ? ' · SINOV MAʼLUMOTI' : '');
+  const k = $('kill'); k.textContent = S.risk.halted ? 'Qayta yoqish' : 'STOP'; k.className = S.risk.halted ? 'ok' : 'bad';
+  $('haltbox').innerHTML = S.risk.halted ? `<div class="halt">Savdo to'xtatilgan: ${esc(S.risk.halt_reason)}</div>` : '';
+}
+
+function renderKpis() {
+  const a = S.account, ch = a.equity - a.start;
+  const items = [
+    ['Kapital (equity)', money(a.equity), cls(ch)],
+    ['Umumiy natija', `${money(ch)} · ${pct(ch / a.start)}`, cls(ch)],
+    ['Yutish foizi', a.win_rate == null ? '—' : pct(a.win_rate), ''],
+    ['Savdolar', a.trades, ''],
+    ['Ochiq xavf', `${money(a.open_risk)} · ${pct(a.open_risk / a.equity)}`, ''],
+    ['Bugungi limit', pct(S.risk.limits.max_daily_loss), ''],
+  ];
+  $('kpis').innerHTML = items.map(([l, v, c]) => `<div class="kpi"><span>${l}</span><b class="${c}">${esc(v)}</b></div>`).join('');
+}
+
+function renderTabs() {
+  if (!sel) sel = S.symbols[0];
+  $('tabs').innerHTML = S.symbols.map(s => {
+    const a = S.analyses[s], sig = a && a.signal;
+    const dot = sig ? (sig.side === 'long' ? ' <span class="up">▲</span>' : ' <span class="down">▼</span>') : '';
+    return `<button data-sym="${esc(s)}" class="${s === sel ? 'on' : ''}">${esc(s)}${dot}</button>`;
+  }).join('');
+}
+
+const REG = {uptrend: ['Ko\'tarilish trendi', 'up'], downtrend: ['Tushish trendi', 'down'], range: ['Diapazon', 'mute']};
+const SETUP = {pullback: 'Trend pullback', breakout: 'Yorib chiqish', reversion: 'Diapazondan qaytish'};
+function renderAnalysis() {
+  const a = S.analyses[sel];
+  if (!a) { $('analysis').innerHTML = `<h2>AI tahlil · ${esc(sel)}</h2><p class="mute">Hali tahlil qilinmagan. "Hozir tahlil qilish" tugmasini bosing.</p>`; return; }
+  const i = a.indicators['1h'], [rl, rc] = REG[a.regime] || [a.regime, ''];
+  let h = `<h2>AI tahlil · ${esc(sel)}</h2>
+    <p><span class="num" style="font-size:22px">${px(a.price)}</span> <span class="pill ${rc}">${rl}</span></p>
+    <table><tr><th>RSI</th><th>ADX</th><th>MACD hist</th><th>ATR</th></tr>
+    <tr><td>${i.rsi?.toFixed(1)}</td><td>${i.adx?.toFixed(1)}</td><td class="${cls(i.hist)}">${px(i.hist)}</td><td>${px(i.atr)}</td></tr></table>
+    <ul>${a.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
+  const s = a.signal, r = a.review;
+  if (s) {
+    h += `<div class="card"><div class="row"><b class="${s.side === 'long' ? 'up' : 'down'}">${s.side === 'long' ? 'SOTIB OLISH (long)' : 'SOTISH (short)'}</b>
+      <span class="pill">${SETUP[s.setup] || esc(s.setup)}</span><span class="pill">ball ${s.score}/100</span><span class="pill">1:${s.rr}</span></div>
+      <p class="mono" style="font-size:13px">Kirish ${px(s.entry)} · SL ${px(s.stop)} · TP ${px(s.take_profit)}</p>
+      <ul>${s.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  }
+  if (r) {
+    h += `<div class="card"><div class="row"><b>Claude xulosasi:</b><span class="pill ${r.decision === 'approve' ? 'up' : 'down'}">${r.decision === 'approve' ? 'tasdiqladi' : 'rad etdi'}</span><span class="pill">ishonch ${r.confidence}%</span></div>
+      <p>${esc(r.thesis)}</p><b style="font-size:13px">Xavflar</b><ul>${r.risks.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p style="font-size:13px"><b>Bekor bo'lish sharti:</b> ${esc(r.invalidation)}</p></div>`;
+  }
+  $('analysis').innerHTML = h;
+}
+
+function renderProposals() {
+  const ps = S.proposals;
+  $('proposals').innerHTML = ps.length ? ps.map(p => {
+    const s = p.signal, r = p.review;
+    return `<div class="card"><div class="row"><b>${esc(s.symbol)}</b><b class="${s.side === 'long' ? 'up' : 'down'}">${s.side.toUpperCase()}</b>
+      <span class="pill">${SETUP[s.setup] || esc(s.setup)}</span><span class="pill">1:${s.rr}</span>
+      ${r ? `<span class="pill">AI ishonchi ${r.confidence}%</span>` : '<span class="pill warn">AI ko\'rib chiqmagan</span>'}
+      <span class="spacer"></span>
+      <button class="ok" data-approve="${esc(p.id)}">Tasdiqlash</button><button data-reject="${esc(p.id)}">Rad etish</button></div>
+      <p class="mono" style="font-size:13px">Hajm ${p.qty} · kirish ≈${px(s.entry)} · SL ${px(s.stop)} · TP ${px(s.take_profit)}</p>
+      ${r ? `<p>${esc(r.thesis)}</p>` : ''}</div>`;
+  }).join('') : '<p class="mute">Hozircha taklif yo\'q. Bot faqat sifatli imkoniyat ko\'rganda taklif beradi.</p>';
+}
+
+function renderPositions() {
+  const ps = S.positions;
+  $('positions').innerHTML = ps.length ? `<table><tr><th>Instrument</th><th>Yo'nalish</th><th>Hajm</th><th>Kirish</th><th>Joriy</th><th>SL</th><th>TP</th><th>Natija</th><th></th></tr>
+    ${ps.map(p => `<tr><td>${esc(p.symbol)}</td><td class="${p.side === 'long' ? 'up' : 'down'}">${p.side}</td><td>${p.qty}</td><td>${px(p.entry)}</td><td>${px(p.last_price)}</td>
+      <td>${px(p.stop)}${p.breakeven ? ' <span class="pill">BE</span>' : ''}</td><td>${px(p.take_profit)}</td><td class="${cls(p.unrealized)}">${money(p.unrealized)}</td>
+      <td><button data-close="${esc(p.id)}">Yopish</button></td></tr>`).join('')}</table>` : '<p class="mute">Ochiq pozitsiya yo\'q.</p>';
+}
+
+function renderTrades() {
+  const ts = S.trades;
+  $('trades').innerHTML = ts.length ? `<table><tr><th>Yopildi</th><th>Instrument</th><th></th><th>Natija</th><th>R</th><th>Sabab</th></tr>
+    ${ts.map(t => `<tr><td>${esc(t.closed_at.slice(5, 16))}</td><td>${esc(t.symbol)}</td><td>${t.side}</td><td class="${cls(t.pnl)}">${money(t.pnl)}</td><td class="${cls(t.r_multiple)}">${t.r_multiple}</td><td>${esc(t.reason)}</td></tr>`).join('')}</table>`
+    : '<p class="mute">Hali yopilgan savdo yo\'q.</p>';
+}
+
+function renderEvents() {
+  $('events').innerHTML = S.events.map(e => `<div class="ev"><time>${esc(e.time.slice(5, 16))}</time>${esc(e.text)}</div>`).join('') || '<p class="mute">Bo\'sh</p>';
+}
+
+async function loadChart() {
+  if (!window.LightweightCharts) { $('chart').innerHTML = '<p class="mute">Grafik kutubxonasi yuklanmadi (internet?).</p>'; return; }
+  if (!chart) {
+    chart = LightweightCharts.createChart($('chart'), {autoSize: true, layout: {background: {color: 'transparent'}, textColor: '#8b949e'},
+      grid: {vertLines: {color: '#1f252e'}, horzLines: {color: '#1f252e'}}, timeScale: {timeVisible: true}});
+    series = chart.addCandlestickSeries({upColor: '#26a69a', downColor: '#ef5350', wickUpColor: '#26a69a', wickDownColor: '#ef5350', borderVisible: false});
+  }
+  try {
+    const r = await fetch(`/api/candles/${encodeURIComponent(sel)}?tf=1h&limit=200`);
+    if (r.ok) { series.setData(await r.json()); chart.timeScale().fitContent(); }
+  } catch {}
+  drawLines();
+}
+function drawLines() {
+  if (!series) return;
+  lines.forEach(l => series.removePriceLine(l)); lines = [];
+  const add = (price, color, title) => lines.push(series.createPriceLine({price, color, lineWidth: 1, lineStyle: 2, title}));
+  for (const p of S.positions.filter(p => p.symbol === sel)) { add(p.entry, '#e6e8eb', 'kirish'); add(p.stop, '#ef5350', 'SL'); add(p.take_profit, '#26a69a', 'TP'); }
+  const s = S.analyses[sel]?.signal;
+  if (s && !S.positions.some(p => p.symbol === sel)) { add(s.stop, '#ef5350', 'SL taklif'); add(s.take_profit, '#26a69a', 'TP taklif'); }
+}
+
+function render() { renderHeader(); renderKpis(); renderTabs(); renderAnalysis(); renderProposals(); renderPositions(); renderTrades(); renderEvents(); drawLines(); }
+async function refresh() {
+  try { S = await (await fetch('/api/state')).json(); const first = !sel; render(); if (first) loadChart(); } catch { $('status').textContent = 'Server bilan aloqa yo\'q'; }
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.dataset.sym) { sel = b.dataset.sym; render(); loadChart(); return; }
+    if (b.dataset.mode) {
+      if (b.dataset.mode === 'auto' && !b.dataset.confirm) { b.dataset.confirm = 1; b.textContent = 'Ishonchingiz komilmi? Yana bosing'; setTimeout(() => { delete b.dataset.confirm; b.textContent = 'To\'liq avtomatik'; }, 4000); return; }
+      await api('/api/mode', {body: JSON.stringify({mode: b.dataset.mode})}); b.textContent = b.dataset.mode === 'auto' ? 'To\'liq avtomatik' : b.textContent;
+    }
+    if (b.dataset.approve) { await api(`/api/proposals/${b.dataset.approve}/approve`); toast('Pozitsiya ochildi'); }
+    if (b.dataset.reject) await api(`/api/proposals/${b.dataset.reject}/reject`);
+    if (b.dataset.close) { await api(`/api/positions/${b.dataset.close}/close`); toast('Pozitsiya yopildi'); }
+    if (b.id === 'scan') { b.disabled = true; b.textContent = 'Tahlil qilinmoqda…'; await api('/api/scan').finally(() => { b.disabled = false; b.textContent = 'Hozir tahlil qilish'; }); loadChart(); }
+    if (b.id === 'kill') { await api(S.risk.halted ? '/api/resume' : '/api/kill'); }
+    if (b.id === 'reset') {
+      if (!b.dataset.confirm) { b.dataset.confirm = 1; b.textContent = 'Barcha tarix o\'chadi. Yana bosing'; setTimeout(() => { delete b.dataset.confirm; b.textContent = 'Demo hisobni qayta boshlash'; }, 4000); return; }
+      await api('/api/reset'); delete b.dataset.confirm; b.textContent = 'Demo hisobni qayta boshlash';
+    }
+    if (b.id === 'btrun') { b.disabled = true; $('btout').innerHTML = '<p class="mute">Hisoblanmoqda… (30 soniyagacha)</p>'; try { showBt(await api(`/api/backtest/${encodeURIComponent(sel)}`)); } finally { b.disabled = false; } }
+  } catch {}
+  refresh();
+});
+
+function showBt(r) {
+  const m = [['Davr', `${r.start.slice(0, 10)} → ${r.end.slice(0, 10)}`], ['Savdolar', r.trades], ['Yutish foizi', pct(r.win_rate)], ['Profit factor', r.profit_factor],
+    ['O\'rtacha R', r.expectancy_r], ['Umumiy daromad', pct(r.total_return)], ['Maks. pasayish', pct(r.max_drawdown)]];
+  $('btout').innerHTML = `<h2 style="margin-top:14px">${esc(r.symbol)}</h2><div class="kpis">${m.map(([l, v]) => `<div class="kpi"><span>${l}</span><b style="font-size:18px">${esc(v)}</b></div>`).join('')}</div><canvas id="eq"></canvas>`;
+  const c = $('eq'), w = c.clientWidth, hh = 120, ctx = c.getContext('2d'), dpr = devicePixelRatio || 1;
+  c.width = w * dpr; c.height = hh * dpr; ctx.scale(dpr, dpr);
+  const v = r.equity_curve.map(x => x[1]); if (v.length < 2) return;
+  const lo = Math.min(...v), hi = Math.max(...v);
+  ctx.strokeStyle = v[v.length - 1] >= v[0] ? '#26a69a' : '#ef5350'; ctx.lineWidth = 2; ctx.beginPath();
+  v.forEach((y, i) => { const X = i / (v.length - 1) * w, Y = hh - 8 - (y - lo) / ((hi - lo) || 1) * (hh - 16); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+  ctx.stroke();
+}
+
+refresh();
+setInterval(refresh, 5000);
+}
+</script>
+</body>
+</html>
