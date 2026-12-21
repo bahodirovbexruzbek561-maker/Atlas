@@ -113,7 +113,15 @@ def connect(sdk=None) -> dict:
         if account is None:
             login = os.getenv("MT5_LOGIN", "").strip()
             accounts = await api.metatrader_account_api.get_accounts_with_infinite_scroll_pagination()
-            account = next((a for a in accounts if str(a.login) == login), None) if login else (accounts[0] if len(accounts) == 1 else None)
+            def field(a, k):
+                return (getattr(a, "_data", None) or {}).get(k)
+
+            for a in accounts:
+                log.info("MetaApi hisobi: id=%s name=%s login=%s server=%s state=%s", a.id, field(a, "name"),
+                         field(a, "login"), field(a, "server"), field(a, "state"))
+            account = next((a for a in accounts if login and str(field(a, "login")) == login), None)
+            if account is None and len(accounts) == 1:
+                account = accounts[0]
             if account is None:
                 raise MetaApiError(f"MetaApi'da {login or ''} hisobi topilmadi. Uni app.metaapi.cloud da qo'shing.")
         if account.state not in ("DEPLOYING", "DEPLOYED"):

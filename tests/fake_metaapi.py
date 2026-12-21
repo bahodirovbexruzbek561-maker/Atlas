@@ -91,6 +91,8 @@ def hit(pid, price, reason):
 
 class Account:
     login = "53352756"
+    id = "acc1"
+    _data = {"login": "53352756", "name": "Alpari", "server": "Alpari-MT5-Demo", "state": "DEPLOYED"}
 
     @property
     def state(self):
