@@ -3,8 +3,10 @@
 name: Atlas hourly
 
 on:
-  schedule:
-    - cron: "3 * * * *"   # 3 minutes past every hour (UTC), right after the 1h candle closes
+  # Hourly schedule paused: Atlas runs on the home PC with the MT5 terminal instead.
+  # To use the cloud again, uncomment the two lines below.
+  # schedule:
+  #   - cron: "3 * * * *"
   workflow_dispatch: {}   # "Run workflow" button for a manual run
 
 concurrency:
