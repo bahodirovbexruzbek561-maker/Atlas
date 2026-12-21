@@ -89,7 +89,10 @@ def connect(sdk=None) -> dict:
     if not token:
         raise MetaApiError("METAAPI_TOKEN berilmagan")
     if any(ch.isspace() for ch in token) or token.startswith(("sk-ant", "curl")):
-        raise MetaApiError("METAAPI_TOKEN noto'g'ri: unda MetaApi tokeni emas, boshqa matn turibdi. "
+        hint = ("Anthropic kaliti" if token.startswith("sk-ant") else "buyruq matni" if token.startswith("curl")
+                else f"{sum(ch.isspace() for ch in token)} ta bo'sh joy/qator")
+        raise MetaApiError(f"METAAPI_TOKEN noto'g'ri ({hint}, uzunligi {len(token)}, "
+                           f"eyJ bilan boshlanadi: {token.startswith('eyJ')}). "
                            "MetaApi'dagi 'Account access token' ni qayta nusxalab qo'ying.")
     if sdk is None:
         try:
