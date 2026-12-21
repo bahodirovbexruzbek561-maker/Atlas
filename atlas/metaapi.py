@@ -131,7 +131,10 @@ def connect(sdk=None) -> dict:
                 if account.state == "DRAFT":
                     raise MetaApiError("MetaApi hisobi hali sozlanmagan (DRAFT): MT5 paroli kiritilmagan yoki "
                                        "saqlanmagan. app.metaapi.cloud -> MT Accounts da hisobni sozlang.") from None
-                raise MetaApiError(f"MetaApi hisobini ishga tushirib bo'lmadi: {type(e).__name__}") from None
+                import re
+
+                detail = re.sub(r"https?://\S+", "<havola>", str(e))[:400]
+                raise MetaApiError(f"MetaApi hisobini ishga tushirib bo'lmadi: {type(e).__name__}: {detail}") from None
         await account.wait_connected()
         rpc = account.get_rpc_connection()
         await rpc.connect()
